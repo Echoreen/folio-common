@@ -145,9 +145,12 @@ def embedded_key(folder: str, akey: tuple) -> str:
 _ILLEGAL = re.compile(r'[\\/:*?"<>|]')
 
 
+_DASHES = re.compile("[\u2010-\u2015\u2212]")      # the other dashes ("JAY‐Z" in some tags) count as "-"
+
+
 def name_key(name: str) -> str:
-    """Loose name match for grouping: Unicode-normalised, spaces collapsed, case ignored."""
-    return " ".join(unicodedata.normalize("NFKC", name or "").split()).rstrip(".").casefold()
+    """Loose name match for grouping: Unicode-normalised, spaces collapsed, case ignored, any dash is "-"."""
+    return " ".join(_DASHES.sub("-", unicodedata.normalize("NFKC", name or "")).split()).rstrip(".").casefold()
 
 
 def artist_key(name: str) -> str:
@@ -182,7 +185,8 @@ def alias_map(artist_info: dict) -> dict[str, str]:
     return out
 
 
-_JOINERS = re.compile(r"\s+(?:&|x|×|feat\.?|ft\.?|featuring)\s+|\s*,\s+|\s+&\s*|\s*&\s+", re.I)
+# "with" added November 28 ("BIBI with Becky G"); a name is still only split when every part is an artist you have
+_JOINERS = re.compile(r"\s+(?:&|x|×|with|feat\.?|ft\.?|featuring)\s+|\s*,\s+|\s+&\s*|\s*&\s+", re.I)
 
 
 def artist_pages(db_file) -> list[dict]:
