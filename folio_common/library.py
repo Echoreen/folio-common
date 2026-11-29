@@ -186,7 +186,9 @@ def alias_map(artist_info: dict) -> dict[str, str]:
 
 
 # "with" added November 28 ("BIBI with Becky G"); a name is still only split when every part is an artist you have
-_JOINERS = re.compile(r"\s+(?:&|x|×|with|feat\.?|ft\.?|featuring)\s+|\s*,\s+|\s+&\s*|\s*&\s+", re.I)
+# a comma before "Jr." / "Sr." / "III" is part of one name ("Leslie Odom, Jr."); ";" joins too (Matt, November 28)
+_JOINERS = re.compile(r"\s+(?:&|x|×|with|feat\.?|ft\.?|featuring)\s+"
+                      r"|\s*,\s+(?!(?:Jr|Sr|Jnr|Snr)\b\.?|(?:II|III|IV)\b)|\s+&\s*|\s*&\s+|\s*;\s*", re.I)
 
 
 def artist_pages(db_file) -> list[dict]:
