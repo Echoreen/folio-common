@@ -42,5 +42,28 @@ class TestFileMode(unittest.TestCase):
         self.assertEqual(self.mode(dest), FILE_MODE)
 
 
+class TestPictureAddresses(unittest.TestCase):
+    """MEDIA-BUG-18 (December 4, 2026): South Park's backdrop "…/fanart/S_75897 (0).jpg" stopped a Numa import with
+    "URL can't contain control characters"."""
+
+    def test_spaces_are_written_the_web_way(self):
+        from folio_common.api import safe_url
+        self.assertEqual(safe_url("https://site/fanart/S_75897 (0).jpg"), "https://site/fanart/S_75897%20(0).jpg")
+        self.assertEqual(safe_url("https://site/a%20b.jpg?x=1&y=2"), "https://site/a%20b.jpg?x=1&y=2")   # unchanged
+
+    def test_a_file_name_with_a_space_downloads(self):
+        tmp = Path(tempfile.mkdtemp())
+        src = tmp / "S_75897 (0).jpg"
+        src.write_bytes(b"jpeg")
+        dest = tmp / "fanart.jpg"
+        Http(cache_dir=None, min_interval=0).download("file://" + str(src), dest)     # the space, not written as %20
+        self.assertEqual(dest.read_bytes(), b"jpeg")
+
+    def test_a_bad_address_is_an_api_error(self):
+        from folio_common.api import ApiError
+        with self.assertRaises(ApiError):
+            Http(cache_dir=None, min_interval=0).download("http://exa mple.invalid/x\n.jpg", Path(tempfile.mkdtemp()) / "x.jpg")
+
+
 if __name__ == "__main__":
     unittest.main()

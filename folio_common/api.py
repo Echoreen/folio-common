@@ -3,6 +3,7 @@ followed by --apply doesn't ask the same questions twice."""
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import tempfile
@@ -19,6 +20,12 @@ TMDB_IMG = "https://image.tmdb.org/t/p/"
 
 class ApiError(Exception):
     pass
+
+
+def safe_url(url: str) -> str:
+    """A web address with spaces and other unsafe characters written the web's way ("S_75897 (0).jpg" ->
+    "S_75897%20(0).jpg"). What's already written that way (%20) and the address's own signs (: / ? & = …) stay."""
+    return urllib.parse.quote(url, safe=":/?#[]@!$&'()*+,;=%~")
 
 
 def _error_detail(e: urllib.error.HTTPError) -> str:
@@ -111,12 +118,16 @@ class Http:
         raise ApiError(f"{url}: gave up after retries")
 
     def download(self, url: str, dest: Path) -> None:
+        # MEDIA-BUG-18 (December 4, 2026): a picture's address can hold spaces ("…/fanart/S_75897 (0).jpg" for South
+        # Park); Python refuses those, so they're written the web's way (%20). Anything already written that way stays.
+        # A picture that still can't be fetched is an ApiError like any other, so it never stops an import.
+        url = safe_url(url)
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         self._throttle()
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 data = r.read()
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (urllib.error.URLError, TimeoutError, http.client.HTTPException, ValueError) as e:
             raise ApiError(f"download failed: {url} ({getattr(e, 'reason', e)})") from None
         dest.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(prefix=".folio-", dir=dest.parent)
