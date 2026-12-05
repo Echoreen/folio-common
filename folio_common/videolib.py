@@ -130,8 +130,30 @@ _JUNK = re.compile(r"^(\d{3,4}p|4k|uhd|hdr|hdr10|dv|bluray|blu-ray|bdrip|brrip|w
                    r"unrated|remastered|imax)$", re.I)
 
 
+# A website stuck to the front of a release name (MEDIA-BUG-19, December 4, 2026):
+#   "www.UIndex.org    -    American Dad S20E01 …"   "[ www.Torrenting.com ] - Show …"   "Site.com - Movie (2020)"
+# With "www" any dots or spaces are fine ("www UIndex org - …", after dots became spaces). Without "www" the
+# address needs real dots, a common ending (.com, .org…) and a dash or bracket after it, so titles like
+# "This.Is.Us.S01E01" or "Only.Murders.in.the.Building" are never touched.
+_TLD = r"(?:org|com|net|info|io|to|cc|ws|xyz|lol|club|site|online|top|vip|me|tv|se|ru|li|is|mx|lat|biz|pw|nz|eu|ch|cx|rs)"
+_SITE_WWW = re.compile(r"(?i)^[\s\[({]*www[ ._]+[a-z0-9-]+(?:[ ._]+[a-z0-9-]+)*?[ ._]+" + _TLD +
+                       r"(?![a-z0-9])[\s\])}]*(?:[-–—|:~]+[\s._]*)?")
+_SITE_DOT = re.compile(r"(?i)^[\s\[({]*[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\." + _TLD +
+                       r"(?:[\s]*[\])}][\s._]*(?:[-–—|:~]+[\s._]*)?|[\s._]*[-–—|:~]+[\s._]*)")
+
+
+def strip_site(name: str) -> str:
+    """'www.UIndex.org    -    American Dad S20E01' -> 'American Dad S20E01' (a website in front of the name)."""
+    for rx in (_SITE_WWW, _SITE_DOT):
+        m = rx.match(name)
+        if m and name[m.end():].strip(" ._-"):
+            return name[m.end():]
+    return name
+
+
 def parse_name(name: str) -> tuple[str, str]:
     """"Title (Year)" or "Title.Year.1080p.Junk" -> (title, year)."""
+    name = strip_site(name)
     m = _FOLDER_RE.match(name)
     if m:
         return m.group("title").strip(" .-_"), m.group("year")

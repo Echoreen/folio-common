@@ -430,6 +430,7 @@ def _collect(root: str, dirs: dict) -> list[dict]:
     loose: dict[str, list] = {}
     for v in top["videos"]:
         stem = os.path.splitext(os.path.basename(v[0]))[0]
+        stem = videolib.strip_site(stem)                     # "www.UIndex.org - Show S01E01" (MEDIA-BUG-19)
         m = _SXE.search(stem) or _NXN.search(stem)
         name = re.sub(r"[._]+", " ", _BRACKETS.sub(" ", stem[:m.start()] if m else stem)).strip(" -") or "Unsorted"
         loose.setdefault(name, []).append({"path": v[0], "mtime": v[1], "size": v[2], "dir": root,
