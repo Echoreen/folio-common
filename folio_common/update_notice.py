@@ -1,8 +1,9 @@
-"""“Folio was updated” — a thin bar at the top of Folio and Numa (the Importer).
+"""“Luma was updated” — a small dark rounded notice that Luma floats at the bottom centre of its window,
+above the player bar (Luma Redesign Brief §13). (Numa is a web page now and doesn't use it.)
 
 Every 30 seconds it checks whether any of the app's code files (or the shared folio-common code) changed since the app started (an
 update from Claude, a git pull). If so it shows: “Folio was updated. Restart to use the new
-version.” with Restart now / Later. Restart closes the app normally (so it saves and stops cleanly)
+version.” with Restart Now / Later. Restart closes the app normally (so it saves and stops cleanly)
 and opens it again a moment later, with the same command it was started with.
 """
 from __future__ import annotations
@@ -69,14 +70,21 @@ class UpdateBanner(QFrame):
         self.started = code_stamp(self.folders)
         self.dismissed: tuple | None = None
         self.setObjectName("updatebar")
-        self.setStyleSheet("#updatebar { background: #2b2414; border-bottom: 1px solid #5a4a22; }"
-                           " #updatebar QLabel { color: #f1d9a0; }")
+        self.setStyleSheet(
+            "#updatebar { background: rgba(44,44,46,245); border: 1px solid rgba(255,255,255,30);"
+            " border-radius: 14px; }"
+            " #updatebar QLabel { color: #f5f5f7; background: transparent; border: none; }"
+            " #updatebar QPushButton#primary { background: #d0335d; color: #ffffff; border: none;"
+            " border-radius: 14px; padding: 0px 16px; font-weight: 600; min-height: 28px; }"
+            " #updatebar QPushButton#primary:hover { background: #dc4a71; }"
+            " #updatebar QPushButton#link { background: transparent; color: #c7c7cc; border: none; padding: 0px 6px; }"
+            " #updatebar QPushButton#link:hover { color: #f5f5f7; }")
         h = QHBoxLayout(self)
-        h.setContentsMargins(18, 6, 14, 6)
-        h.setSpacing(10)
+        h.setContentsMargins(18, 8, 10, 8)
+        h.setSpacing(12)
         self.text = QLabel(f"{app_name} was updated. Restart to use the new version.")
         h.addWidget(self.text, 1)
-        now = QPushButton("Restart now", objectName="primary")
+        now = QPushButton("Restart Now", objectName="primary")
         now.setCursor(Qt.CursorShape.PointingHandCursor)
         now.clicked.connect(self.restart)
         later = QPushButton("Later", objectName="link")
