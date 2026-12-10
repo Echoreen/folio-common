@@ -320,13 +320,26 @@ def pair_artist_ids(names: list[str], multi: list[str], raw_ids: list[str]) -> t
     return list(names), []
 
 
+# "A, B, C & D": a list of artists written in one ARTIST line. Only split when it's a long list
+# (4 or more names), so "Tyler, The Creator" and "Earth, Wind & Fire" stay one artist.
+_LIST = re.compile(r"\s*,\s+(?!(?:Jr|Sr|Jnr|Snr)\b\.?|(?:II|III|IV)\b)|\s+(?:&|x|×)\s+", re.I)
+LONG_LIST = 4
+
+
+def split_long_list(name: str) -> list[str]:
+    """["A", "B", "C", "D"] for "A, B, C & D" (the 119 REMIX credit, 50 rappers in one line); [name] otherwise."""
+    parts = [p.strip() for p in _LIST.split(name or "") if p and p.strip()]
+    return parts if len(parts) >= LONG_LIST else [name]
+
+
 def split_artists(values) -> list[str]:
     out: list[str] = []
     for v in values or []:
-        for part in _FEAT.split(str(v)):
-            part = part.strip()
-            if part and part.casefold() not in (o.casefold() for o in out):
-                out.append(part)
+        for chunk in _FEAT.split(str(v)):
+            for part in split_long_list(chunk.strip()):
+                part = part.strip()
+                if part and part.casefold() not in (o.casefold() for o in out):
+                    out.append(part)
     return out
 
 
