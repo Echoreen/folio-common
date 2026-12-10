@@ -11,6 +11,7 @@ Uses only the Python standard library.
 | `SeasonNfo`  | `Season 01/season.nfo`              | the editor (Sonarr doesn't) |
 | `EpisodeNfo` | `<episode file>.nfo` (multi-episode files supported) | Sonarr |
 | `MovieNfo`   | `movie.nfo` or `<movie file>.nfo`   | Radarr                |
+| `MusicVideoNfo` | `music-videos/<Artist>/<Song> (<Label>).nfo` | Numa (from Tela) |
 
 ```python
 import folio_nfo as fn

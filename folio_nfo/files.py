@@ -5,10 +5,11 @@ from pathlib import Path
 
 from .core import NfoError, _split_roots, read_text
 from .music import AlbumNfo, ArtistNfo
+from .musicvideo import MusicVideoNfo
 from .video import EpisodeNfo, MovieNfo, SeasonNfo, TvShowNfo
 
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
-_KINDS = {c.ROOT: c for c in (ArtistNfo, AlbumNfo, TvShowNfo, SeasonNfo, EpisodeNfo, MovieNfo)}
+_KINDS = {c.ROOT: c for c in (ArtistNfo, AlbumNfo, TvShowNfo, SeasonNfo, EpisodeNfo, MovieNfo, MusicVideoNfo)}
 
 
 def load(path: str | Path):
