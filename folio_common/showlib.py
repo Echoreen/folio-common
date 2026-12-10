@@ -219,9 +219,11 @@ class Show:
 
 # ---------------------------------------------------------------- names
 
-_SXE = re.compile(r"(?i)(?<![a-z0-9])s(\d{1,3})[ ._-]*e(\d{1,4})((?:[ ._-]*-?[ ._-]*e\d{1,4})*)")
+# Seasons can have 4 digits: podcasts and online videos filed by year ("S2026E1121", "Season 2026"; Tela, Matt,
+# December 9, 2026)
+_SXE = re.compile(r"(?i)(?<![a-z0-9])s(\d{1,4})[ ._-]*e(\d{1,4})((?:[ ._-]*-?[ ._-]*e\d{1,4})*)")
 _NXN = re.compile(r"(?i)(?<![a-z0-9])(\d{1,2})x(\d{2,3})(?![0-9])")
-_SEASON_DIR = re.compile(r"(?i)^(?:season|series|s)[ ._-]*(\d{1,3})\b")
+_SEASON_DIR = re.compile(r"(?i)^(?:season|series|s)[ ._-]*(\d{1,4})\b")
 _BRACKETS = re.compile(r"\[[^\]]*\]|\([^)]*\)|\{[^}]*\}")
 _JUNK = re.compile(r"(?i)\b(\d{3,4}p|4k|uhd|hdr\d*|x26[45]|h\.?26[45]|hevc|av1|10bit|8bit|bd|bluray|web[- ]?dl|"
                    r"webrip|dual[- ]audio|aac\d?(\.\d)?|flac|opus|ddp?\d(\.\d)?)\b")
@@ -236,7 +238,7 @@ def season_from_dir(name: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
-_SXE_ABS = re.compile(r"(?i)(?<![a-z0-9])s\d{1,3}[ ._-]*e\d{1,4}\s*[(\[](\d{1,4})[)\]]")
+_SXE_ABS = re.compile(r"(?i)(?<![a-z0-9])s\d{1,4}[ ._-]*e\d{1,4}\s*[(\[](\d{1,4})[)\]]")
 
 
 def absolute_number(filename: str) -> int | None:
