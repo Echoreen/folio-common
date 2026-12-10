@@ -34,9 +34,10 @@ from typing import Callable
 import folio_nfo as fn
 from folio_common import library
 from folio_common import videolib
-from folio_common.videolib import IMAGE_EXTS, Cancelled, Person, _num, _text, _texts, probe
+from folio_common.videolib import IMAGE_EXTS, VIDEO_EXTS, Cancelled, Person, _num, _text, _texts, probe
 
 SCHEMA_VERSION = 1
+AUDIO_EPISODE_EXTS = {".mp3", ".m4a", ".aac", ".opus", ".ogg", ".oga", ".flac", ".wav"}   # podcasts: scan(audio=True)
 NFO_PARSER_VERSION = "5." + library.code_fingerprint(__file__, videolib.__file__)   # changes with the reading code
 EXTRA_DIRS = videolib.EXTRA_DIRS - {"specials"}
 SPECIALS = {"specials", "special", "season 0", "season 00", "extras specials"}
@@ -457,7 +458,10 @@ def _episode_record(e: dict, show_folder: str) -> dict:
 
 
 def scan(root, db_file=None, progress: Callable[[int, int, str], None] | None = None,
-         cancelled: Callable[[], bool] | None = None, full: bool = False, workers: int = 4, **_ignored) -> dict:
+         cancelled: Callable[[], bool] | None = None, full: bool = False, workers: int = 4, audio: bool = False,
+         **_ignored) -> dict:
+    """audio=True: sound files count as episodes too (podcast libraries; off for shows and anime, whose folders
+    can hold separate audio tracks such as .mka next to the video)."""
     root = str(Path(root).expanduser())
     db_file = db_file or db_path_for(root)
     progress = progress or (lambda *_: None)
@@ -465,7 +469,7 @@ def scan(root, db_file=None, progress: Callable[[int, int, str], None] | None = 
     t0 = time.time()
     progress(0, 0, "Looking for shows")
     try:
-        dirs, failed = videolib._walk(root, cancelled)
+        dirs, failed = videolib._walk(root, cancelled, VIDEO_EXTS | AUDIO_EPISODE_EXTS if audio else None)
     except Cancelled:
         return {"cancelled": True, "changed": False}
     except OSError as e:

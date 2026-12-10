@@ -86,6 +86,8 @@ class Movie:
     cast: list[Person] = field(default_factory=list)
     collection: str = ""
     tags: list[str] = field(default_factory=list)
+    artists: list[str] = field(default_factory=list)    # concerts: <artist> in the info file (first = main)
+    venue: str = ""                                     # concerts: <venue>
     rating: float | None = None
     rating_max: float = 10
     ratings: dict = field(default_factory=dict)  # source -> {"value", "max", "votes"}
@@ -246,6 +248,8 @@ def parse_movie_nfo(path: Path) -> dict | None:
         "related": [{k: getattr(r, k) for k in ("title", "anilist", "tmdb", "kind", "relation", "format", "year", "manual", "cover")}
                     for r in m.related],
         "watched": m.watched or (m.play_count or 0) > 0,
+        "artists": [a for a in ((e.text or "").strip() for e in m.element.findall("artist")) if a],   # "AC/DC" stays whole
+        "venue": _text(m.element, "venue"),   # concerts (Numa, Tela 4c)
     }
 
 
@@ -350,9 +354,11 @@ def _pick_image(images: dict[str, str], stem: str, names: tuple[str, ...]) -> st
     return None
 
 
-def _walk(root: str, cancelled) -> tuple[dict, list[str]]:
+def _walk(root: str, cancelled, exts=None) -> tuple[dict, list[str]]:
     """dir -> {"videos": [(path, mtime, size)], "images": {stem: path}, "nfos": {stem: (path, mtime)},
-    "actors": {name: path}, "subdirs": [...]} for every readable folder."""
+    "actors": {name: path}, "subdirs": [...]} for every readable folder. `exts`: which files count as
+    "videos" (default VIDEO_EXTS; showlib adds sound files for podcast libraries)."""
+    exts = exts or VIDEO_EXTS
     dirs: dict[str, dict] = {}
     failed: list[str] = []
     seen: set[tuple] = set()
@@ -395,7 +401,7 @@ def _walk(root: str, cancelled) -> tuple[dict, list[str]]:
                     continue
                 stem, ext = os.path.splitext(e.name)
                 ext = ext.lower()
-                if ext in VIDEO_EXTS:
+                if ext in exts:
                     s = e.stat()
                     info["videos"].append((e.path, s.st_mtime, s.st_size))
                 elif ext == ".nfo":
@@ -585,7 +591,8 @@ def load_movies(db_file) -> list[Movie]:
                 m.year = nfo["year"]
             elif nfo.get("premiered"):
                 m.year = nfo["premiered"][:4]
-            for k in ("genres", "studios", "countries", "directors", "writers", "tags"):
+            m.venue = nfo.get("venue") or ""
+            for k in ("genres", "studios", "countries", "directors", "writers", "tags", "artists"):
                 if nfo.get(k):
                     setattr(m, k, list(nfo[k]))
             if nfo.get("runtime"):
